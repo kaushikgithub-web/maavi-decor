@@ -1,0 +1,297 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   MAAVI DECOR — DESIGN TOKENS
+   Six greens + one stone. Two families. Nothing else enters.
+   ============================================================ */
+
+@theme {
+  /* Palette — "The Long Afternoon" */
+  --color-ink: #051f20; /* verandah shade      — page ground */
+  --color-pine: #0b2b26; /* wet stone           — adjacent planes */
+  --color-moss: #163832; /* foliage in shadow   — raised surfaces */
+  --color-fern: #235347; /* banana leaf         — rules, fills */
+  --color-sage: #8eb69b; /* backlit leaf        — the interactive voice */
+  --color-mist: #daf1de; /* light through leaf  — type, primary fill */
+
+  /* The seventh, ruled in at v2.0. LIGHT GROUNDS ONLY.
+     Never type. Never UI. Never a border. Raw Kota stone. */
+  --color-stone: #c9bba8;
+
+  /* Type families */
+  --font-display: var(--font-cormorant), ui-serif, Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Editorial type scale (fluid, height-capped) */
+  --text-display: clamp(2.5rem, min(6.2vw, 10vh), 7.5rem);
+  --text-display--line-height: 0.94;
+  --text-display--letter-spacing: -0.028em;
+
+  --text-statement: clamp(1.75rem, min(4.4vw, 7vh), 4rem);
+  --text-statement--line-height: 1.06;
+  --text-statement--letter-spacing: -0.02em;
+
+  --text-cover: clamp(1.875rem, 5vw, 4.5rem);
+  --text-cover--line-height: 0.98;
+  --text-cover--letter-spacing: -0.022em;
+
+  --text-lede: clamp(0.9375rem, 1.05vw, 1.0625rem);
+  --text-lede--line-height: 1.75;
+
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1;
+  --text-label--letter-spacing: 0.18em;
+
+  --text-micro: 0.625rem;
+  --text-micro--line-height: 1;
+  --text-micro--letter-spacing: 0.2em;
+
+  /* Motion */
+  --ease-aperture: cubic-bezier(0.16, 1, 0.3, 1);
+  /* The exact mirror of the above — reverse a bezier by swapping and
+     complementing its control points: (x1,y1,x2,y2) → (1-x2, 1-y2, 1-x1, 1-y1).
+     Anything that opens on `--ease-aperture` must close on this, or the exit
+     decelerates into nothing and reads as a stall rather than a reversal. */
+  --ease-aperture-reverse: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-ui: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-plate: cubic-bezier(0.33, 1, 0.68, 1);
+
+  /* Page margin — single source of truth for horizontal rhythm */
+  --spacing-margin: clamp(1.25rem, 4.6vw, 6.5rem);
+}
+
+/* ============================================================
+   THE APERTURE  — §1.3 of the architecture
+   One primitive, used ~40 times. A quiet editorial reveal: the
+   frame fades in while easing up a few percent from its resting
+   position — no shape, no "opening door", just a clean settle.
+
+   Implemented as two registered custom properties so the browser
+   interpolates them natively — no per-frame JS, no layout, and the
+   whole thing costs one composited paint.
+   ============================================================ */
+
+@property --ap-opacity {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --ap-y {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 4%;
+}
+
+@utility aperture {
+  opacity: var(--ap-opacity);
+  transform: translateY(var(--ap-y));
+  /* `--ap-ease` is overridable so a surface can run the reverse curve on exit. */
+  transition:
+    --ap-opacity var(--ap-duration, 900ms) var(--ap-ease, var(--ease-aperture)) var(--ap-delay, 0ms),
+    --ap-y var(--ap-duration, 900ms) var(--ap-ease, var(--ease-aperture)) var(--ap-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+[data-aperture='open'] {
+  --ap-opacity: 1;
+  --ap-y: 0%;
+}
+
+/* Browsers without @property support (and reduced-motion users) get a
+   straight opacity fade rather than a broken clip. */
+@supports not (background: paint(x)) {
+  .aperture {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+
+@layer base {
+  /* The navigation's height, published so anything that has to clear it can do
+     the arithmetic instead of guessing. Two components guessing independently
+     is how the hero masthead ended up sitting under the nav. */
+  :root {
+    --nav-h: 68px;
+  }
+
+  @media (min-width: 640px) {
+    :root {
+      --nav-h: 76px;
+    }
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: auto; /* Lenis owns scrolling */
+
+    /* No native scrollbar anywhere. The page still scrolls by every means —
+       wheel, trackpad, touch, keyboard, Home/End, find-in-page — but the
+       chrome is gone, and with it the 15px of grey that sat beside every
+       full-bleed photograph. The margin rail is the progress indicator. */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-ink);
+    color: var(--color-mist);
+    font-family: var(--font-sans);
+    font-weight: 300;
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+    /* Oldstyle figures in prose; prices opt back into lining figures. */
+    font-variant-numeric: oldstyle-nums;
+  }
+
+  .font-display {
+    font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    body[data-cursor-active='true'],
+    body[data-cursor-active='true'] * {
+      cursor: none !important;
+    }
+  }
+
+  ::selection {
+    background: var(--color-sage);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-sage);
+    outline-offset: 4px;
+  }
+
+  video,
+  img {
+    display: block;
+    max-width: 100%;
+  }
+}
+
+/* ============================================================
+   MATERIAL
+   ============================================================ */
+
+@utility grain {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 140px 140px;
+  }
+}
+
+/* Hairline — the primary structural device. Replaces every border and box. */
+@utility hairline {
+  background-color: color-mix(in srgb, var(--color-sage) 22%, transparent);
+}
+
+/* Prices, counts, dimensions — lining figures, tabular where they stack. */
+@utility numeric {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ============================================================
+   HERO SLIDES
+   ============================================================ */
+
+.hero-slide {
+  object-position: var(--slide-pos-mobile, center);
+}
+
+@media (min-width: 1024px) {
+  .hero-slide {
+    object-position: var(--slide-pos, center);
+  }
+}
+
+/* ============================================================
+   SKELETON
+   Flat tonal block, one value above the page ground, breathing
+   slowly. No shimmer, no gradient, no glow, no shadow.
+   ============================================================ */
+
+@keyframes maavi-skeleton {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@utility skeleton {
+  background-color: var(--color-moss);
+  animation: maavi-skeleton 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Hide the horizontal scrollbar on native rails without killing the scroll. */
+@utility rail {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ============================================================
+   ANIMATION SAFETY NET
+   ============================================================ */
+
+.no-js [data-anim],
+.no-js [data-anim-line],
+.no-js .aperture {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  /* The aperture degrades to presence, not a broken clip. */
+  .aperture {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
